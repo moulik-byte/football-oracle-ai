@@ -1,0 +1,18 @@
+# =============================================================================
+# Football Oracle AI — Nixpacks Build Config (API)
+# =============================================================================
+# Railway uses Nixpacks to build the app automatically.
+# This file tells it exactly what to install and how to start.
+# =============================================================================
+
+[phases.setup]
+nixPkgs = ["python312", "gcc", "libpq"]
+
+[phases.install]
+cmds = [
+    "pip install --upgrade pip",
+    "pip install -r requirements.txt"
+]
+
+[start]
+cmd = "python railway/setup.py && uvicorn backend.api:app --host 0.0.0.0 --port $PORT --workers 1"

@@ -1,0 +1,20 @@
+# =============================================================================
+# Football Oracle AI — Railway Deployment Configuration
+# =============================================================================
+# Railway reads this file automatically when you connect your GitHub repo.
+# Two services are defined: api and frontend.
+# PostgreSQL is added separately as a Railway database plugin.
+# =============================================================================
+
+[build]
+builder = "NIXPACKS"
+
+# =============================================================================
+# API Service
+# =============================================================================
+[deploy]
+startCommand = "python -m uvicorn backend.api:app --host 0.0.0.0 --port $PORT --workers 1"
+healthcheckPath = "/health"
+healthcheckTimeout = 30
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3

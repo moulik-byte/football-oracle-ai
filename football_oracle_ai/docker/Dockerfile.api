@@ -1,0 +1,66 @@
+# =============================================================================
+# Football Oracle AI — FastAPI Backend
+# =============================================================================
+# Multi-stage build:
+#   Stage 1 (builder): install all deps, compile wheels
+#   Stage 2 (runtime): copy only what's needed — lean final image
+
+FROM python:3.12-slim AS builder
+
+WORKDIR /build
+
+# System deps needed to compile some ML packages
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc g++ git curl libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt .
+RUN pip install --upgrade pip && \
+    pip wheel --no-cache-dir --wheel-dir /wheels -r requirements.txt
+
+# =============================================================================
+FROM python:3.12-slim AS runtime
+
+LABEL maintainer="Football Oracle AI"
+LABEL description="FastAPI backend — match prediction, xG, and tournament simulation"
+
+WORKDIR /app
+
+# Runtime system deps only
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpq5 curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install pre-built wheels from builder stage
+COPY --from=builder /wheels /wheels
+RUN pip install --no-cache-dir --no-index --find-links=/wheels /wheels/* && \
+    rm -rf /wheels
+
+# Copy application source
+COPY database/   database/
+COPY features/   features/
+COPY ingestion/  ingestion/
+COPY models/     models/
+COPY backend/    backend/
+
+# Create directories that will be volume-mounted
+RUN mkdir -p data/raw data/processed models/xg models/match_prediction \
+             models/simulation logs
+
+# Non-root user for security
+RUN useradd -m -u 1001 oracle && chown -R oracle:oracle /app
+USER oracle
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
+    CMD curl -f http://localhost:8000/health || exit 1
+
+EXPOSE 8000
+
+# Uvicorn with 2 workers for production; override via env for dev
+CMD ["uvicorn", "backend.api:app", \
+     "--host", "0.0.0.0", \
+     "--port", "8000", \
+     "--workers", "2", \
+     "--log-level", "info", \
+     "--access-log"]

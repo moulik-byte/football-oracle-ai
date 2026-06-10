@@ -1,0 +1,12 @@
+# nixpacks config for Streamlit frontend service
+# Use this when deploying the frontend as a separate Railway service
+# pointing to the same repo with ROOT_DIR=. and START_COMMAND overridden
+
+[phases.setup]
+nixPkgs = ["python312"]
+
+[phases.install]
+cmds = ["pip install --upgrade pip", "pip install -r requirements.frontend.txt"]
+
+[start]
+cmd = "streamlit run frontend/app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true --browser.gatherUsageStats false"

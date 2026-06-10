@@ -1,0 +1,11 @@
+# =============================================================================
+# Football Oracle AI — Frontend Requirements (Streamlit only)
+# =============================================================================
+# Lighter than the full backend requirements — no ML libraries needed.
+# The frontend talks to the API; it never runs models directly.
+# =============================================================================
+
+streamlit>=1.36,<2.0
+plotly>=5.22,<6.0
+requests>=2.31,<3.0
+pandas>=2.2,<3.0
